@@ -1,7 +1,15 @@
-#!/usr/bin/env python3
 # Calculates multi-burn-rate alarm thresholds from an SLO.
 # Based on the single-window alerting strategy from the Google SRE Workbook:
 # https://sre.google/workbook/alerting-on-slos/
+
+from typing import TypedDict
+
+
+class Tier(TypedDict):
+    burn_rate: int
+    short_min: int
+    severity: str
+
 
 ALARM_TYPES = [
     'InternalErrorAlarm',
@@ -9,7 +17,7 @@ ALARM_TYPES = [
 ]
 
 # Burn rate tiers from SRE Workbook Table 5.1.
-ALL_TIERS = [
+ALL_TIERS: list[Tier] = [
     dict(burn_rate=15, short_min=5,      severity='critical'),
     dict(burn_rate=6,  short_min=30,     severity='major'),
     dict(burn_rate=1,  short_min=60 * 6, severity='minor'),
@@ -19,7 +27,7 @@ ALL_TIERS = [
 WINDOW_DAYS = 30
 
 
-def prompt_int(prompt, lo, hi):
+def prompt_int(prompt: str, lo: int, hi: int) -> int:
     """Prompt until the user enters an integer in [lo, hi]."""
     while True:
         try:
@@ -31,7 +39,7 @@ def prompt_int(prompt, lo, hi):
         print(f'  Enter a number between {lo} and {hi}.')
 
 
-def prompt_float(prompt):
+def prompt_float(prompt: str) -> float:
     """Prompt until the user enters a valid positive float."""
     while True:
         try:
@@ -43,7 +51,7 @@ def prompt_float(prompt):
         print('  Enter a valid positive number (e.g. 0.001).')
 
 
-def fmt_min(minutes):
+def fmt_min(minutes: int) -> str:
     days = minutes / (60 * 24)
     hours = minutes / 60
     if days >= 1:
@@ -73,10 +81,10 @@ else:
 
 print(f'\n# {slo * 100:.4g}% error rate budget, {WINDOW_DAYS}-day window\n')
 
-for t in tiers:
-    burn_rate = t['burn_rate']
-    short_min = t['short_min']
-    severity  = t['severity']
+for tier in tiers:
+    burn_rate = tier['burn_rate']
+    short_min = tier['short_min']
+    severity  = tier['severity']
 
     threshold    = burn_rate * slo
     exhaust_days = WINDOW_DAYS / burn_rate
